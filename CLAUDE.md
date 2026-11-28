@@ -1,12 +1,12 @@
 # Vlasje24 — Agent Instructions
 
-Nederlandse muziekchartswebsite. Wekelijks worden 24 nummers ingevoerd; bezoekers zien de hitlijst, kunnen navigeren door de geschiedenis en statistieken bekijken.
+Nederlandse muziekchartswebsite. Wekelijks worden 24 nummers ingevoerd; bezoekers zien de hitlijst, kunnen navigeren door de geschiedenis, statistieken bekijken en jaarlijkse awards raadplegen.
 
 ## Tech stack
 
 | Laag | Technologie |
 |---|---|
-| Backend | Spring Boot 3.4.4, Java 21, Spring Security + Spring Session JDBC, JPA/Hibernate, MySQL |
+| Backend | Spring Boot 4.1.1, Java 21, Spring Security + Spring Session JDBC, JPA/Hibernate, MySQL |
 | Frontend | React 18, TypeScript 5, Vite 6, TailwindCSS 3, TanStack Query v5, React Router v6, Recharts |
 | Database | MySQL 8.0 + Flyway-migraties |
 | Infra | Docker Compose, Caddy v2 (HTTPS), nginx (SPA + API-proxy) |
@@ -20,8 +20,8 @@ backend/src/main/java/nl/vlasje24/
 │   ├── SecurityConfig.java            # CORS, sessies, CSRF, BCrypt, endpoint-rechten
 │   └── WebConfig.java                 # Leeg placeholder
 ├── controller/                        # REST-endpoints (dunne laag, delegeert naar services)
-├── domain/                            # JPA-entiteiten
-├── dto/                               # Java records (request/response)
+├── domain/                            # JPA-entiteiten, inclusief jaarlijkse awards en resultaten
+├── dto/                               # Java records (request/response), inclusief award-DTO's
 ├── exception/                         # NotFoundException + GlobalExceptionHandler (→ 404)
 ├── repository/                        # Spring Data JPA interfaces met JPQL
 ├── security/
@@ -42,7 +42,7 @@ frontend/src/
     ├── chart/                         # ChartEntryRow, ChartHeader, ExitedSongs, Top*EntryRow
     ├── shared/                        # ArtistLinks
     ├── song/                          # PositionChart (Recharts)
-    └── admin/                         # CreateArtistForm, CreateSongForm, CreateChartForm
+    └── admin/                         # Chart-, nummer-, artiest-, award- en moderatiebeheer
 ```
 
 ## Essentiële domeinkennis
@@ -63,6 +63,14 @@ Alle JPQL-sorteerqueries in `ChartEntryRepository` gebruiken meerdere `ORDER BY`
 - punten: `SUM DESC, COUNT DESC, MIN(positie) ASC`
 - weken: `COUNT DESC, SUM DESC, MIN(positie) ASC`
 - positie: `MIN(positie) ASC, SUM DESC, COUNT DESC`
+
+### Jaarlijkse awards
+
+- `award` bevat jaar, naam en ontvangerstype (`SONG` of `ARTIST`); de naam is uniek binnen een jaar.
+- `award_result` bevat één winnaar of een volledige top 3. De plaatsvolgorde is expliciet opgeslagen en per resultaat is precies één nummer of artiest gekoppeld.
+- Awards en resultaten worden samen transactioneel beheerd via `AwardService`; wijzigingen zijn zonder aparte publicatiestap publiek zichtbaar.
+- Publieke routes zijn `GET /api/v1/awards/years` en `GET /api/v1/awards/{year}`. Adminmutaties staan onder `/api/v1/admin/awards` en gebruiken de bestaande sessie-, rol- en CSRF-beveiliging.
+- Het adminformulier gebruikt de bestaande zoek-API om ontvangers te selecteren. De volgorde van `recipientIds` bepaalt de eindklassering.
 
 ### Authenticatie en adminrechten
 Authenticatie gebruikt een server-side Spring Session in MySQL. De browser ontvangt de HttpOnly-cookie `VLASJE24_SESSION`; alle frontendrequests gebruiken `credentials: 'include'`. Rollen komen via `AppUserDetailsService` uit de database. Alleen `ROLE_ADMIN` heeft toegang tot `/api/v1/admin/**`.
@@ -89,11 +97,34 @@ cd frontend && npm install && npm run dev
 
 ## Tests draaien
 
+In de huidige agentomgeving staat op de host wel een Java 21-runtime, maar geen Java
+21-compiler (`javac`). Rechtstreeks `mvn test` uitvoeren faalt daar met
+`release version 21 not supported`. Gebruik daarom vanuit de repository-root een Java
+21-buildcontainer:
+
 ```bash
-cd backend && mvn test
+docker run --rm \
+  -v "$PWD/backend:/workspace" \
+  -v "$HOME/.m2:/root/.m2" \
+  -w /workspace \
+  maven:3.9-eclipse-temurin-21 \
+  mvn test
 ```
 
 De meeste tests draaien zonder database (datasource-autoconfiguratie uitgesloten in `src/test/resources/application.yml`). Repository- en migratietests gebruiken Testcontainers met MySQL en worden zonder bereikbare Docker-daemon overgeslagen.
+
+Gebruik voor een volledige run inclusief Testcontainers de Docker-socket en het
+hostnetwerk:
+
+```bash
+docker run --rm --network host \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$PWD/backend:/workspace" \
+  -v "$HOME/.m2:/root/.m2" \
+  -w /workspace \
+  maven:3.9-eclipse-temurin-21 \
+  mvn test
+```
 
 **Testpatronen om te kennen:**
 - `@MockitoSettings(strictness = Strictness.LENIENT)` — vereist voor services waarbij sommige stubs alleen bij bepaalde tests worden gebruikt

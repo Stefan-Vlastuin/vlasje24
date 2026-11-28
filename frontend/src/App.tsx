@@ -5,6 +5,7 @@ import { SongDetailPage } from './pages/SongDetailPage'
 import { ArtistPage } from './pages/ArtistPage'
 import { TopSongsPage } from './pages/TopSongsPage'
 import { TopArtistsPage } from './pages/TopArtistsPage'
+import { AwardsPage } from './pages/AwardsPage'
 import { LoginPage } from './pages/LoginPage'
 import { AdminPage } from './pages/AdminPage'
 import { AccountLoginPage } from './pages/AccountLoginPage'
@@ -35,6 +36,8 @@ export default function App() {
                 <Route path="/artist/:artistId" element={<ArtistPage />} />
                 <Route path="/songs" element={<TopSongsPage />} />
                 <Route path="/artists" element={<TopArtistsPage />} />
+                <Route path="/awards" element={<AwardsPage />} />
+                <Route path="/awards/:year" element={<AwardsPage />} />
                 <Route path="/login" element={<AccountLoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/verify-email" element={<VerifyEmailPage />} />

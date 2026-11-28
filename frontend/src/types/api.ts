@@ -78,6 +78,33 @@ export interface ArtistDetailDto {
   songs: SongDetailDto[]
 }
 
+export type AwardRecipientType = 'SONG' | 'ARTIST'
+
+export interface AwardResultDto {
+  place: number
+  song: SongDto | null
+  artist: ArtistDto | null
+}
+
+export interface AwardDto {
+  awardId: number
+  name: string
+  recipientType: AwardRecipientType
+  results: AwardResultDto[]
+}
+
+export interface AwardsYearDto {
+  year: number
+  awards: AwardDto[]
+}
+
+export interface SaveAwardRequest {
+  year: number
+  name: string
+  recipientType: AwardRecipientType
+  recipientIds: number[]
+}
+
 export interface CreatedDto {
   id: number
 }
