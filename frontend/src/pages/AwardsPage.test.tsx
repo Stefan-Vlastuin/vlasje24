@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
+import { AudioPlayerContext } from '../hooks/useAudioPlayer'
 import { createTestQueryClient } from '../test/test-utils'
 import type { AwardsYearDto } from '../types/api'
 import { AwardsPage } from './AwardsPage'
@@ -13,17 +14,22 @@ function LocationProbe() {
   return <output data-testid="location">{location.pathname}</output>
 }
 
-function renderPage(route: string) {
+function renderPage(
+  route: string,
+  audioPlayer = { playingId: null as number | null, toggle: vi.fn() },
+) {
   const queryClient = createTestQueryClient()
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[route]}>
-        <Routes>
-          <Route path="/awards" element={<AwardsPage />} />
-          <Route path="/awards/:year" element={<AwardsPage />} />
-        </Routes>
-        <LocationProbe />
-      </MemoryRouter>
+      <AudioPlayerContext.Provider value={audioPlayer}>
+        <MemoryRouter initialEntries={[route]}>
+          <Routes>
+            <Route path="/awards" element={<AwardsPage />} />
+            <Route path="/awards/:year" element={<AwardsPage />} />
+          </Routes>
+          <LocationProbe />
+        </MemoryRouter>
+      </AudioPlayerContext.Provider>
     </QueryClientProvider>,
   )
 }
@@ -42,7 +48,7 @@ const awards2026: AwardsYearDto = {
             songId: 42,
             title: 'Licht',
             imageUrl: '/licht.jpg',
-            previewUrl: null,
+            previewUrl: '/licht.mp3',
             artists: [{ artistId: 8, name: 'Maan' }],
           },
           artist: null,
@@ -73,15 +79,15 @@ describe('AwardsPage', () => {
     expect(getAwards).toHaveBeenCalledWith(2026)
   })
 
-  it('toont een nummerwinnaar en een top 3 artiesten met detailpagina-links', async () => {
+  it('toont een klikbare nummerwinnaar en een top 3 artiesten met detailpagina-links', async () => {
     vi.spyOn(api, 'getAwardYears').mockResolvedValue([2026])
     vi.spyOn(api, 'getAwards').mockResolvedValue(awards2026)
+    const user = userEvent.setup()
 
     renderPage('/awards/2026')
 
     expect(await screen.findByRole('heading', { name: 'Beste nummer' })).toBeInTheDocument()
     expect(screen.getByText('Winnaar')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Licht' })).toHaveAttribute('href', '/song/42')
     expect(screen.getByRole('link', { name: 'Maan' })).toHaveAttribute('href', '/artist/8')
     expect(screen.getByRole('link', { name: /Nova/ })).toHaveAttribute('href', '/artist/10')
     expect(screen.getByRole('link', { name: /Echo/ })).toHaveAttribute('href', '/artist/11')
@@ -89,6 +95,23 @@ describe('AwardsPage', () => {
     expect(screen.getByText('1')).toBeInTheDocument()
     expect(screen.getByText('2')).toBeInTheDocument()
     expect(screen.getByText('3')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Open nummer Licht' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/song/42')
+  })
+
+  it('speelt een nummerpreview af zonder naar de detailpagina te navigeren', async () => {
+    vi.spyOn(api, 'getAwardYears').mockResolvedValue([2026])
+    vi.spyOn(api, 'getAwards').mockResolvedValue(awards2026)
+    const toggle = vi.fn()
+    const user = userEvent.setup()
+
+    renderPage('/awards/2026', { playingId: null, toggle })
+
+    await user.click(await screen.findByRole('button', { name: 'Afspelen: Licht' }))
+
+    expect(toggle).toHaveBeenCalledWith(42, '/licht.mp3')
+    expect(screen.getByTestId('location')).toHaveTextContent('/awards/2026')
   })
 
   it('navigeert via de jaarkeuze naar een ander awardjaar', async () => {

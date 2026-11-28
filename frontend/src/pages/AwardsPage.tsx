@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Award, Music, Trophy, User } from 'lucide-react'
+import { Award, Music, Pause, Play, Trophy, User } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { ArtistLinks } from '../components/shared/ArtistLinks'
+import { useAudioPlayer } from '../hooks/useAudioPlayer'
 import type { AwardDto, AwardResultDto } from '../types/api'
 
 function parseYear(value: string | undefined): number | null {
@@ -13,22 +14,28 @@ function parseYear(value: string | undefined): number | null {
 }
 
 function Result({ result, showPlace }: { result: AwardResultDto; showPlace: boolean }) {
+  const { playingId, toggle } = useAudioPlayer()
   const label = showPlace ? String(result.place) : 'Winnaar'
 
   if (result.song) {
+    const song = result.song
+    const isPlaying = playingId === song.songId
+
     return (
-      <div className="flex items-center gap-3 rounded-xl bg-gray-50 p-3">
-        <div className={`${showPlace ? 'w-7 text-lg' : 'w-16 text-xs'} shrink-0 text-center font-bold text-blue-600`}>
+      <div className="relative flex items-center gap-3 rounded-xl bg-gray-50 p-3 transition-colors hover:bg-blue-50">
+        <Link
+          to={`/song/${song.songId}`}
+          aria-label={`Open nummer ${song.title}`}
+          className="absolute inset-0 z-0 cursor-pointer rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+        />
+        <div className={`${showPlace ? 'w-7 text-lg' : 'w-16 text-xs'} pointer-events-none relative z-10 shrink-0 text-center font-bold text-blue-600`}>
           {label}
         </div>
-        <Link
-          to={`/song/${result.song.songId}`}
-          className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100 shadow-sm"
-        >
-          {result.song.imageUrl ? (
+        <div className="pointer-events-none relative z-10 h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100 shadow-sm">
+          {song.imageUrl ? (
             <img
-              src={result.song.imageUrl}
-              alt={`Cover van ${result.song.title}`}
+              src={song.imageUrl}
+              alt={`Cover van ${song.title}`}
               className="h-full w-full object-cover"
             />
           ) : (
@@ -36,16 +43,30 @@ function Result({ result, showPlace }: { result: AwardResultDto; showPlace: bool
               <Music className="h-6 w-6 text-gray-400" aria-hidden="true" />
             </span>
           )}
-        </Link>
-        <div className="min-w-0">
-          <Link
-            to={`/song/${result.song.songId}`}
-            className="block truncate font-semibold text-gray-900 transition-colors hover:text-blue-700 hover:underline"
-          >
-            {result.song.title}
-          </Link>
-          <ArtistLinks artists={result.song.artists} className="block truncate text-sm text-gray-500" />
         </div>
+        <div className="pointer-events-none relative z-10 min-w-0 flex-1">
+          <div className="truncate font-semibold text-gray-900">{song.title}</div>
+          <ArtistLinks artists={song.artists} className="pointer-events-auto block truncate text-sm text-gray-500" />
+        </div>
+        <button
+          type="button"
+          className={`relative z-10 shrink-0 rounded-full p-2 transition-colors sm:p-2.5 ${
+            isPlaying
+              ? 'bg-blue-600 text-white shadow-md hover:bg-blue-700'
+              : 'bg-gray-100 text-gray-600 hover:bg-blue-100 hover:text-blue-700'
+          } disabled:cursor-not-allowed disabled:opacity-40`}
+          onClick={event => {
+            event.stopPropagation()
+            if (song.previewUrl) toggle(song.songId, song.previewUrl)
+          }}
+          disabled={!song.previewUrl}
+          aria-label={`${isPlaying ? 'Pauzeren' : 'Afspelen'}: ${song.title}`}
+          title={song.previewUrl ? (isPlaying ? 'Pauzeren' : 'Afspelen') : 'Geen preview beschikbaar'}
+        >
+          {isPlaying
+            ? <Pause className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+            : <Play className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />}
+        </button>
       </div>
     )
   }
