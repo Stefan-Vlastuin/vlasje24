@@ -1,4 +1,4 @@
-import type { AccountDto, AdminCommentPageDto, AdminUserDto, AdminUserPageDto, ArtistDetailDto, ChartDto, CommentDto, CommentPageDto, CreatedDto, ModerationAuditPageDto, SearchResultDto, SongDetailDto, TopArtistsPageDto, TopSongsPageDto } from '../types/api'
+import type { AccountDto, AdminCommentPageDto, AdminUserDto, AdminUserPageDto, ArtistDetailDto, AwardsYearDto, ChartDto, CommentDto, CommentPageDto, CreatedDto, ModerationAuditPageDto, SearchResultDto, SongDetailDto, TopArtistsPageDto, TopSongsPageDto } from '../types/api'
 
 const BASE_URL = '/api/v1'
 
@@ -94,6 +94,8 @@ export const api = {
   getSong: (songId: number) => get<SongDetailDto>(`/songs/${songId}`),
   getArtist: (artistId: number) => get<ArtistDetailDto>(`/artists/${artistId}`),
   search: (q: string) => get<SearchResultDto>(`/search?q=${encodeURIComponent(q)}`),
+  getAwardYears: () => get<number[]>('/awards/years'),
+  getAwards: (year: number) => get<AwardsYearDto>(`/awards/${year}`),
   getTopSongs: (sort: string, year: number | null, page: number) => {
     const params = new URLSearchParams({ sort, page: String(page) })
     if (year !== null) params.set('year', String(year))

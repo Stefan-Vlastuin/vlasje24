@@ -71,6 +71,7 @@ export function AppShell({ children }: Props) {
               <NavLink to="/chart/latest" className={navLinkClass}>Home</NavLink>
               <NavLink to="/songs" className={navLinkClass}>Nummers</NavLink>
               <NavLink to="/artists" className={navLinkClass}>Artiesten</NavLink>
+              <NavLink to="/awards" className={navLinkClass}>Awards</NavLink>
             </nav>
             <div className="shrink-0">
               <SearchBar />
