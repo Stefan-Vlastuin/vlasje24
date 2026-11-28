@@ -1,8 +1,8 @@
 # Vlasje24
 
-Een Nederlandse muziekchartswebsite. Wekelijks worden 24 nummers ingevoerd via een admin-panel; bezoekers kunnen de hitlijst bekijken, door de geschiedenis navigeren, artiesten en nummers opzoeken en statistieken bekijken.
+Een Nederlandse muziekchartswebsite. Wekelijks worden 24 nummers ingevoerd via een admin-panel; bezoekers kunnen de hitlijst bekijken, door de geschiedenis navigeren, artiesten en nummers opzoeken, statistieken bekijken en de jaarlijkse awards raadplegen.
 
-Plan voor de komende gebruikersfunctionaliteit: [gebruikersaccounts en reacties](docs/accounts-en-reacties-plan.md).
+De ontwerpkeuzes en gefaseerde oplevering van de jaarlijkse awards staan in het [awardplan](docs/awards-plan.md).
 
 ## Inhoudsopgave
 
@@ -230,6 +230,8 @@ Alle endpoints beginnen met `/api/v1`. Publieke data is zonder account leesbaar.
 | GET | `/artists/{artistId}` | Artiestdetails + nummers |
 | GET | `/artists/top?sort=points&page=0` | Top-artiesten (sort: `points`, `hits`) |
 | GET | `/search?q=query` | Zoek nummers + artiesten (max 5 elk) |
+| GET | `/awards/years` | Awardjaren met minstens één award, nieuwste eerst |
+| GET | `/awards/{year}` | Awards en gerangschikte resultaten voor een kalenderjaar |
 | GET | `/auth/csrf` | Initialiseer CSRF-bescherming voor mutaties |
 | POST | `/auth/register` | Maak een ongeverifieerd USER-account aan |
 | POST | `/auth/login` | Log in met gebruikersnaam of e-mailadres en start een sessie |
@@ -272,11 +274,16 @@ Plaatsen is per gebruiker begrensd op 5 reacties per minuut en 30 per uur. Lezen
 | POST | `/admin/artists` | `{ "name": "..." }` |
 | POST | `/admin/songs` | `{ "title", "imageUrl", "previewUrl", "artistIds": [1, 2] }` |
 | POST | `/admin/charts` | `{ "date": "2024-01-01", "songIds": [1..24] }` (exact 24 nummers) |
+| POST | `/admin/awards` | `{ "year", "name", "recipientType", "recipientIds" }` (precies 1 of 3 ontvangers) |
+| PATCH | `/admin/awards/{awardId}` | Vervangt naam, jaar, type en alle resultaten van een award |
+| DELETE | `/admin/awards/{awardId}` | Verwijdert de award en zijn resultaten |
 | GET | `/admin/comments?status=ALL&page=0&size=20` | Recente zichtbare en verwijderde reacties (`ALL`, `VISIBLE`, `DELETED`) |
 | DELETE | `/admin/comments/{commentId}` | Soft-delete met optionele `{ "reason": "..." }` |
 | GET | `/admin/users?query=&page=0&size=20` | Accounts zoeken en pagineren |
 | PATCH | `/admin/users/{userId}/suspension` | `{ "suspended": true, "reason": "..." }`; sessies worden bij blokkeren beëindigd |
 | GET | `/admin/moderation-audit?page=0&size=20` | Interne auditlog van moderatieacties |
+
+Het beheeronderdeel **Awards** ondersteunt nummer- en artiestawards als winnaar of volledige top 3. De volgorde van `recipientIds` bepaalt plaats 1 tot en met 3. Awardnamen zijn uniek binnen een jaar en opgeslagen wijzigingen zijn direct publiek zichtbaar.
 
 Het beheeronderdeel **Moderatie** biedt dezelfde functies via de frontend. Interne redenen zijn maximaal 500 tekens en worden nooit publiek getoond. Adminaccounts kunnen niet vanuit dit scherm worden geblokkeerd.
 
@@ -294,10 +301,14 @@ user         (user_id PK, username UNIQUE, password, email UNIQUE, role, status,
 account_token (tokenhash, doel, verloop-/verbruikstijd en FK naar user)
 comment      (chartweek/auteur-FK, platte tekst, status en timestamps)
 moderation_audit (admin, actie, doel, optionele interne reden en tijdstip)
+award       (award_id PK, award_year, name, recipient_type) — UNIQUE(award_year, name)
+award_result (award_result_id PK, award_id FK, place, song_id FK nullable, artist_id FK nullable)
 SPRING_SESSION + SPRING_SESSION_ATTRIBUTES (server-side browsersessies)
 ```
 
 De tabel `date` bevat chartsweken; `chart` bevat de 24 posities per week. Punten worden berekend als `25 - positie` (positie 1 = 24 punten, positie 24 = 1 punt).
+
+Een award heeft ontvangerstype `SONG` of `ARTIST` en precies één resultaat of een top 3. `award_result.place` is 1, 2 of 3 en per resultaat is exact één van `song_id` en `artist_id` gevuld. Plaatsen en ontvangers zijn uniek binnen een award. Resultaten worden via `ON DELETE CASCADE` verwijderd wanneer de award wordt verwijderd; gekoppelde nummers en artiesten kunnen niet worden verwijderd zolang een awardresultaat ernaar verwijst.
 
 Flyway maakt en migreert het schema bij het starten van de backend. Hibernate valideert het resultaat daarna (`ddl-auto: validate`).
 
@@ -317,6 +328,8 @@ V4__create_account_tokens.sql
 V5__create_chart_comments.sql
 V6__create_moderation_audit.sql
 V7__apply_data_retention.sql
+V8__add_chart_notification_preference.sql
+V9__create_awards.sql
 ```
 
 Wijzig een toegepaste migratie nooit; voeg voor iedere wijziging een nieuwe versie toe.

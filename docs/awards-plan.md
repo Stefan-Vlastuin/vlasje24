@@ -1,6 +1,6 @@
 # Implementatieplan: jaarlijkse awards
 
-Status: gepland, nog niet geïmplementeerd
+Status: fasen 1–5 geïmplementeerd; fase 6 lokaal afgerond, productie-uitrol open
 
 Laatste inhoudelijke update: 28 november 2026
 
@@ -562,6 +562,14 @@ Klaar wanneer: een admin de volledige feature zonder database-ingreep kan behere
 6. Deploy backend en frontend samen en controleer de Flyway-migratie.
 
 Klaar wanneer: productie toont de ingevoerde awards, adminbeheer werkt met CSRF en bestaande charts, accounts, reacties en zoekfunctionaliteit blijven werken.
+
+Lokale opleveringsstatus op 28 november 2026:
+
+- `README.md` en `CLAUDE.md` beschrijven de award-API, het databaseschema en de relevante projectconventies;
+- alle 150 backendtests slagen in de Java 21-buildcontainer, inclusief de MySQL/Testcontainers-tests en migratie van V8 naar V9;
+- alle 27 frontendtests en de productiebuild slagen;
+- een geïsoleerde API-smokecheck met een tijdelijke database is geslaagd voor een nummerwinnaar, artiestwinnaar en nummer-top-3, inclusief adminlogin, CSRF en publieke zichtbaarheid zonder sessie;
+- de productieback-up en gezamenlijke deployment zijn niet uitgevoerd, omdat daarvoor toegang tot en expliciete context over de productieomgeving nodig is.
 
 ## 13. Acceptatiecriteria
 
