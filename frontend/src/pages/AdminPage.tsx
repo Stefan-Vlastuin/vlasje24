@@ -5,8 +5,9 @@ import { CreateArtistForm } from '../components/admin/CreateArtistForm'
 import { CreateSongForm } from '../components/admin/CreateSongForm'
 import { CreateChartForm } from '../components/admin/CreateChartForm'
 import { AdminModerationPanel } from '../components/admin/AdminModerationPanel'
+import { AwardManagement } from '../components/admin/AwardManagement'
 
-type Tab = 'artist' | 'song' | 'chart' | 'moderation'
+type Tab = 'artist' | 'song' | 'chart' | 'awards' | 'moderation'
 
 export function AdminPage() {
   const [tab, setTab] = useState<Tab>('artist')
@@ -31,6 +32,7 @@ export function AdminPage() {
     { key: 'artist', label: 'Artiest toevoegen' },
     { key: 'song', label: 'Nummer toevoegen' },
     { key: 'chart', label: 'Chart toevoegen' },
+    { key: 'awards', label: 'Awards' },
     { key: 'moderation', label: 'Moderatie' },
   ]
 
@@ -65,6 +67,7 @@ export function AdminPage() {
           {tab === 'artist' && <CreateArtistForm />}
           {tab === 'song' && <CreateSongForm />}
           {tab === 'chart' && <CreateChartForm />}
+          {tab === 'awards' && <AwardManagement />}
           {tab === 'moderation' && <AdminModerationPanel />}
         </div>
       </div>

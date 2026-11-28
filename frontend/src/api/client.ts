@@ -1,4 +1,4 @@
-import type { AccountDto, AdminCommentPageDto, AdminUserDto, AdminUserPageDto, ArtistDetailDto, AwardsYearDto, ChartDto, CommentDto, CommentPageDto, CreatedDto, ModerationAuditPageDto, SearchResultDto, SongDetailDto, TopArtistsPageDto, TopSongsPageDto } from '../types/api'
+import type { AccountDto, AdminCommentPageDto, AdminUserDto, AdminUserPageDto, ArtistDetailDto, AwardDto, AwardsYearDto, ChartDto, CommentDto, CommentPageDto, CreatedDto, ModerationAuditPageDto, SaveAwardRequest, SearchResultDto, SongDetailDto, TopArtistsPageDto, TopSongsPageDto } from '../types/api'
 
 const BASE_URL = '/api/v1'
 
@@ -131,6 +131,12 @@ export const api = {
     mutate<CreatedDto>('POST', '/admin/songs', data),
   createChart: (data: { date: string; songIds: number[] }) =>
     mutate<CreatedDto>('POST', '/admin/charts', data),
+  createAward: (data: SaveAwardRequest) =>
+    mutate<AwardDto>('POST', '/admin/awards', data),
+  updateAward: (awardId: number, data: SaveAwardRequest) =>
+    mutate<AwardDto>('PATCH', `/admin/awards/${awardId}`, data),
+  deleteAward: (awardId: number) =>
+    mutate<void>('DELETE', `/admin/awards/${awardId}`),
   getAdminComments: (status: 'ALL' | 'VISIBLE' | 'DELETED', page: number, size = 20) =>
     get<AdminCommentPageDto>(`/admin/comments?status=${status}&page=${page}&size=${size}`),
   moderateComment: (commentId: number, reason: string) =>
