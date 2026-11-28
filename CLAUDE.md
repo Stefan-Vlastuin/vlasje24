@@ -89,11 +89,34 @@ cd frontend && npm install && npm run dev
 
 ## Tests draaien
 
+In de huidige agentomgeving staat op de host wel een Java 21-runtime, maar geen Java
+21-compiler (`javac`). Rechtstreeks `mvn test` uitvoeren faalt daar met
+`release version 21 not supported`. Gebruik daarom vanuit de repository-root een Java
+21-buildcontainer:
+
 ```bash
-cd backend && mvn test
+docker run --rm \
+  -v "$PWD/backend:/workspace" \
+  -v "$HOME/.m2:/root/.m2" \
+  -w /workspace \
+  maven:3.9-eclipse-temurin-21 \
+  mvn test
 ```
 
 De meeste tests draaien zonder database (datasource-autoconfiguratie uitgesloten in `src/test/resources/application.yml`). Repository- en migratietests gebruiken Testcontainers met MySQL en worden zonder bereikbare Docker-daemon overgeslagen.
+
+Gebruik voor een volledige run inclusief Testcontainers de Docker-socket en het
+hostnetwerk:
+
+```bash
+docker run --rm --network host \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$PWD/backend:/workspace" \
+  -v "$HOME/.m2:/root/.m2" \
+  -w /workspace \
+  maven:3.9-eclipse-temurin-21 \
+  mvn test
+```
 
 **Testpatronen om te kennen:**
 - `@MockitoSettings(strictness = Strictness.LENIENT)` — vereist voor services waarbij sommige stubs alleen bij bepaalde tests worden gebruikt
