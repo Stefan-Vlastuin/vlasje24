@@ -93,4 +93,29 @@ class AwardRepositoryTest {
                 2026, "Beste nummer", award2025.getAwardId()))
                 .isTrue();
     }
+
+    @Test
+    void update_canReplaceResultsAtTheSamePlacesAfterOrphansAreFlushed() {
+        Song oldSong = songRepository.save(new Song("Oude winnaar", null, null));
+        Award award = new Award(2025, "Beste nummer", AwardRecipientType.SONG);
+        award.addResult(new AwardResult(award, (byte) 1, oldSong));
+        award = awardRepository.saveAndFlush(award);
+
+        Artist newArtist = artistRepository.save(new Artist("Nieuwe winnaar"));
+        award.clearResults();
+        awardRepository.flush();
+        award.update(2026, "Beste artiest", AwardRecipientType.ARTIST);
+        award.addResult(new AwardResult(award, (byte) 1, newArtist));
+        Integer awardId = awardRepository.saveAndFlush(award).getAwardId();
+        entityManager.clear();
+
+        Award updated = awardRepository.findById(awardId).orElseThrow();
+        assertThat(updated.getAwardYear()).isEqualTo(2026);
+        assertThat(updated.getRecipientType()).isEqualTo(AwardRecipientType.ARTIST);
+        assertThat(updated.getResults()).hasSize(1);
+        assertThat(updated.getResults().getFirst().getPlace()).isEqualTo((byte) 1);
+        assertThat(updated.getResults().getFirst().getSong()).isNull();
+        assertThat(updated.getResults().getFirst().getArtist().getName())
+                .isEqualTo("Nieuwe winnaar");
+    }
 }

@@ -67,6 +67,16 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.CONFLICT, "MODERATION_CONFLICT", ex.getMessage());
     }
 
+    @ExceptionHandler(AwardConflictException.class)
+    public ResponseEntity<Map<String, Object>> handleAwardConflict(AwardConflictException ex) {
+        return error(HttpStatus.CONFLICT, "AWARD_CONFLICT", ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidAwardException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidAward(InvalidAwardException ex) {
+        return error(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", ex.getMessage());
+    }
+
     @ExceptionHandler(EmailNotVerifiedException.class)
     public ResponseEntity<Map<String, Object>> handleEmailNotVerified(EmailNotVerifiedException ex) {
         return error(HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED", ex.getMessage());

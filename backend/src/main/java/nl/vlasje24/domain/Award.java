@@ -65,4 +65,10 @@ public class Award {
     public void clearResults() {
         results.clear();
     }
+
+    public void update(Integer awardYear, String name, AwardRecipientType recipientType) {
+        this.awardYear = Objects.requireNonNull(awardYear);
+        this.name = Objects.requireNonNull(name);
+        this.recipientType = Objects.requireNonNull(recipientType);
+    }
 }
